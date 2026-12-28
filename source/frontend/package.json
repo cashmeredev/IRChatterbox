@@ -10,10 +10,10 @@
     "build:web": "vite build --mode web --outDir dist-web --base ./"
   },
   "devDependencies": {
-    "vite": "^8.4.4"
+    "vite": "^8.4.6"
   },
   "dependencies": {
-    "age-encryption": "^0.3.1",
+    "age-encryption": "^0.4.0",
     "unicode-emoji-json": "^0.9.0"
   }
 }
