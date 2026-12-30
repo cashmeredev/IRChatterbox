@@ -8,4 +8,4 @@ Icon=irchatterbox
 Terminal=false
 Categories=Network;Chat;InstantMessaging;IRCClient;
 Keywords=irc;chat;soju;
-StartupWMClass=IRChatterbox
+StartupWMClass=irchatterbox
