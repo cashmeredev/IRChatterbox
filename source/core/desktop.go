@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -28,6 +29,8 @@ import (
 //go:embed assets/icon-128.png
 var desktopIcon []byte
 
+const activationArg = "--activation-token="
+
 // RunDesktop starts the Windows app. assets is the built frontend (frontend/dist).
 func RunDesktop(assets fs.FS) {
 	// a new build dropped next to the exe as IRChatterbox.exe.new? swap it in and restart
@@ -40,6 +43,14 @@ func RunDesktop(assets fs.FS) {
 			if pid, err := strconv.ParseUint(os.Args[i+2], 10, 32); err == nil {
 				waitForPid(uint32(pid))
 			}
+		}
+	}
+	if runtime.GOOS == "linux" {
+		if os.Getenv("WAYLAND_DISPLAY") != "" && os.Getenv("GDK_BACKEND") == "" {
+			os.Setenv("XDG_SESSION_TYPE", "wayland")
+		}
+		if token := os.Getenv("XDG_ACTIVATION_TOKEN"); token != "" {
+			os.Args = append(os.Args, activationArg+token)
 		}
 	}
 	app := NewApp()
@@ -75,10 +86,10 @@ func RunDesktop(assets fs.FS) {
 		OnBeforeClose:    app.beforeClose,
 		SingleInstanceLock: &options.SingleInstanceLock{
 			UniqueId:               "irchatterbox-6f2c1e0a-3d4b-4c55-9f61-chatterbox",
-			OnSecondInstanceLaunch: func(options.SecondInstanceData) { app.secondInstance() },
+			OnSecondInstanceLaunch: func(d options.SecondInstanceData) { app.secondInstance(d.Args) },
 		},
 		Linux: &linux.Options{
-			ProgramName: "IRChatterbox", // window class, so the dock/taskbar groups it properly
+			ProgramName: "irchatterbox", // window class, so the dock/taskbar groups it properly
 			Icon:        desktopIcon,
 		},
 		Mac: &mac.Options{
@@ -108,9 +119,7 @@ func (a *App) startup(ctx context.Context) {
 			if r.Error != nil {
 				return
 			}
-			info := r.Response.UserInfo
-			bringToFront(ctx)
-			wruntime.EventsEmit(ctx, "focusBuffer", map[string]any{"server": info["server"], "buffer": info["buffer"]})
+			a.openFromToast(r.Response.UserInfo)
 		})
 	}
 	cleanupOldExe()
@@ -213,7 +222,7 @@ func (a *App) shutdown(ctx context.Context) {
 // bringToFront shows the window. It un-minimises only a minimised window: on Windows
 // "un-minimise" is a restore, which would also shrink a maximised window to its normal size.
 func bringToFront(ctx context.Context) {
-	if wruntime.WindowIsMinimised(ctx) {
+	if runtime.GOOS == "linux" || wruntime.WindowIsMinimised(ctx) {
 		wruntime.WindowUnminimise(ctx)
 	}
 	wruntime.WindowShow(ctx)
@@ -273,10 +282,20 @@ func (a *App) Quit(dontAsk bool) {
 	wruntime.Quit(a.ctx)
 }
 
-func (a *App) secondInstance() {
+func (a *App) secondInstance(args []string) {
 	if a.ctx != nil {
+		for _, arg := range args {
+			if token, ok := strings.CutPrefix(arg, activationArg); ok {
+				setActivationToken(token)
+			}
+		}
 		bringToFront(a.ctx)
 	}
+}
+
+func (a *App) openFromToast(data map[string]any) {
+	bringToFront(a.ctx)
+	wruntime.EventsEmit(a.ctx, "focusBuffer", map[string]any{"server": data["server"], "buffer": data["buffer"]})
 }
 
 func (a *App) showWindow() {

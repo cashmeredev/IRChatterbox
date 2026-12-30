@@ -5,8 +5,6 @@ package core
 import (
 	"syscall"
 	"time"
-
-	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 func (a *App) startTray()                      {}
@@ -23,10 +21,4 @@ func waitForPid(pid uint32) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-}
-func (a *App) pushToast(title, body string, data map[string]any, silent bool) error {
-	if a.ctx == nil {
-		return nil
-	}
-	return wruntime.SendNotification(a.ctx, wruntime.NotificationOptions{ID: newID(), Title: title, Body: body, Data: data})
 }
