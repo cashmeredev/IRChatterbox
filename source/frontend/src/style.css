@@ -228,7 +228,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 .ul-group { font-size: calc(var(--side-fs) * 11 / 13.5); font-weight: 700; color: var(--text-faint); text-transform: uppercase; letter-spacing: .05em; padding: 12px 8px 4px; }
 .ul-user { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: var(--side-fs); }
 .ul-user:hover { background: var(--bg-hover); }
-.ul-user .p { width: 12px; color: var(--text-faint); font-weight: 700; text-align: center; }
+.ul-user .p { width: calc(var(--side-fs) * 12 / 13.5); color: var(--text-faint); font-weight: 700; text-align: center; }
 .ul-user.away { opacity: .5; }
 .ul-user .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 
